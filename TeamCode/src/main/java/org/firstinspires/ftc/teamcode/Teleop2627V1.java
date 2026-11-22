@@ -154,7 +154,7 @@ public class Teleop2627V1 extends LinearOpMode {
             }
 
             if (gamepad2.right_bumper) {
-                shooterMotor.setPower(-1.0);
+                shooterMotor.setPower(1.0);
             } else {
                 shooterMotor.setPower(0.0);
             }
