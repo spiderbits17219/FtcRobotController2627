@@ -42,9 +42,9 @@ public class Teleop2627V1 extends LinearOpMode {
     private DcMotorEx lrDrive = null;
     private DcMotorEx rrDrive = null;
 
-    private DcMotorEx intakeMotor = null;
-    private DcMotorEx shooterMotor = null;
-    private DcMotorEx transferMotor = null;
+    private DcMotorEx intake = null;
+    private DcMotorEx shooter = null;
+    private DcMotorEx transfer = null;
 
 //    private final boolean USE_WEBCAM = true;
     private final int DESIRED_TAG_ID = -1;
@@ -72,9 +72,9 @@ public class Teleop2627V1 extends LinearOpMode {
         lrDrive = hardwareMap.get(DcMotorEx.class, "lr");
         rrDrive = hardwareMap.get(DcMotorEx.class, "rr");
 
-        intakeMotor  = hardwareMap.get(DcMotorEx.class, "intake");
-        shooterMotor = hardwareMap.get(DcMotorEx.class, "shooter");
-        transferMotor = hardwareMap.get(DcMotorEx.class, "transfer");
+        intake  = hardwareMap.get(DcMotorEx.class, "intake");
+        shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+        transfer = hardwareMap.get(DcMotorEx.class, "transfer");
 
         lfDrive.setDirection(DcMotorEx.Direction.REVERSE);
         lrDrive.setDirection(DcMotorEx.Direction.REVERSE);
@@ -85,8 +85,8 @@ public class Teleop2627V1 extends LinearOpMode {
 //            setManualExposure(6, 250); // Low exposure reduces motion blur for vision
 //        }
 
-        shooterMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        shooterMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        shooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        shooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
@@ -146,40 +146,40 @@ public class Teleop2627V1 extends LinearOpMode {
 
 
             if (gamepad2.a) {
-                intakeMotor.setPower(1.0);
+                intake.setPower(1.0);
             } else if (gamepad2.b) {
-                intakeMotor.setPower(-1.0);
+                intake.setPower(-1.0);
             } else {
-                intakeMotor.setPower(0.0);
+                intake.setPower(0.0);
             }
 
             if (gamepad2.right_bumper) {
-                shooterMotor.setPower(1.0);
+                shooter.setPower(-1.0);
             } else {
-                shooterMotor.setPower(0.0);
+                shooter.setPower(0.0);
             }
 
             if (gamepad2.x) {
-                transferMotor.setPower(1.0);
+                transfer.setPower(1.0);
             } else if (gamepad2.y) {
-                transferMotor.setPower(-1.0);
+                transfer.setPower(-1.0);
             } else {
-                transferMotor.setPower(0.0);
+                transfer.setPower(0.0);
             }
-            double shooterTicksPerSec = shooterMotor.getVelocity();
+            double shooterTicksPerSec = shooter.getVelocity();
             double shooterRpm = (shooterTicksPerSec / SHOOTER_TICKS_PER_REV) * 60.0;
 
-            double intakeTicksPerSec = intakeMotor.getVelocity();
+            double intakeTicksPerSec = intake.getVelocity();
             double intakeRpm = (intakeTicksPerSec / SHOOTER_TICKS_PER_REV) * 60.0;
 
-            double transferTicksPerSec = transferMotor.getVelocity();
+            double transferTicksPerSec = transfer.getVelocity();
             double transferRpm = (transferTicksPerSec / SHOOTER_TICKS_PER_REV) * 60.0;
 
-            telemetry.addData("Intake Power", intakeMotor.getPower());
+            telemetry.addData("Intake Power", intake.getPower());
             telemetry.addData("Intake RPM", intakeRpm);
-            telemetry.addData("Shooter Power", shooterMotor.getPower());
+            telemetry.addData("Shooter Power", shooter.getPower());
             telemetry.addData("Shooter RPM", shooterRpm);
-            telemetry.addData("Transfer Power", transferMotor.getPower());
+            telemetry.addData("Transfer Power", transfer.getPower());
             telemetry.addData("Transfer RPM", transferRpm);
             telemetry.update();
 
