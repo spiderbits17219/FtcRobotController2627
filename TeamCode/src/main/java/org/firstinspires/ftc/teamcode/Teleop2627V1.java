@@ -290,7 +290,6 @@ import java.util.concurrent.TimeUnit;
 @TeleOp(name = "Teleop2627V1", group = "Teleop")
 public class Teleop2627V1 extends LinearOpMode {
 
-    // --- Driving & AprilTag Constants ---
     final double DESIRED_DISTANCE = 30.0;
 
     final double SPEED_GAIN  = 0.02;
@@ -300,16 +299,10 @@ public class Teleop2627V1 extends LinearOpMode {
     final double MAX_AUTO_STRAFE = 0.5;
     final double MAX_AUTO_TURN   = 0.3;
     final double SHOOTER_TICKS_PER_REV = 28.0;
-
-    // --- Shooter PID Velocity Constants ---
     final double TARGET_SHOOTER_RPM = 3500.0;
-
-    // --- Flower Servo Constants ---
     static final double FLOWER_MAX_POS = 0.77;
     static final double FLOWER_MIN_POS = 0.35;
     double flowerPosition = FLOWER_MAX_POS;
-
-    // --- Hardware Declarations ---
     private DcMotorEx lfDrive = null;
     private DcMotorEx rfDrive = null;
     private DcMotorEx lrDrive = null;
@@ -322,7 +315,7 @@ public class Teleop2627V1 extends LinearOpMode {
     private Servo flower = null;
 
     private final boolean USE_WEBCAM = true;
-    private final int DESIRED_TAG_ID = -1; // -1 locks onto any visible AprilTag
+    private final int DESIRED_TAG_ID = -1;
 
     private VisionPortal visionPortal;
     private AprilTagProcessor aprilTag;
@@ -340,31 +333,27 @@ public class Teleop2627V1 extends LinearOpMode {
         double strafe = 0;
         double turn   = 0;
 
-        // Initialize AprilTag Vision Portal & Processor
         initAprilTag();
 
-        // Hardware Mapping
-        lfDrive = hardwareMap.get(DcMotorEx.class, "lf");
-        rfDrive = hardwareMap.get(DcMotorEx.class, "rf");
-        lrDrive = hardwareMap.get(DcMotorEx.class, "lr");
-        rrDrive = hardwareMap.get(DcMotorEx.class, "rr");
+        lfDrive = hardwareMap.get(DcMotorEx.class, "frontLeft");
+        rfDrive = hardwareMap.get(DcMotorEx.class, "frontRight");
+        lrDrive = hardwareMap.get(DcMotorEx.class, "backLeft");
+        rrDrive = hardwareMap.get(DcMotorEx.class, "backRight");
 
         intake   = hardwareMap.get(DcMotorEx.class, "intake");
         shooter  = hardwareMap.get(DcMotorEx.class, "shooter");
         transfer = hardwareMap.get(DcMotorEx.class, "transfer");
         flower   = hardwareMap.get(Servo.class, "flower");
 
-        // Motor Directions
         lfDrive.setDirection(DcMotorEx.Direction.REVERSE);
-        lrDrive.setDirection(DcMotorEx.Direction.REVERSE);
+        lrDrive.setDirection(DcMotorEx.Direction.FORWARD);
         rfDrive.setDirection(DcMotorEx.Direction.FORWARD);
         rrDrive.setDirection(DcMotorEx.Direction.FORWARD);
 
         if (USE_WEBCAM) {
-            setManualExposure(6, 250); // Low exposure reduces motion blur for AprilTag tracking
+            setManualExposure(6, 250);
         }
 
-        // Configure Shooter for Closed-Loop Velocity PID Control
         shooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
@@ -376,7 +365,6 @@ public class Teleop2627V1 extends LinearOpMode {
         while (opModeIsActive()) {
             targetFound = false;
 
-            // --- Full AprilTag Detection & Single Detection Parsing ---
             List<AprilTagDetection> currentDetections = aprilTag.getDetections();
             for (AprilTagDetection detection : currentDetections) {
                 if (detection instanceof AprilTagSingleDetection) {
@@ -422,7 +410,6 @@ public class Teleop2627V1 extends LinearOpMode {
 
             moveRobot(drive, strafe, turn);
 
-            // --- Intake Controls (Gamepad 2) ---
             if (gamepad2.a) {
                 intake.setPower(1.0);
             } else if (gamepad2.b) {
@@ -431,7 +418,6 @@ public class Teleop2627V1 extends LinearOpMode {
                 intake.setPower(0.0);
             }
 
-            // --- Shooter PID Velocity Controls (Gamepad 2 Right Bumper) ---
             if (gamepad2.right_bumper) {
                 double targetTicksPerSec = (TARGET_SHOOTER_RPM / 60.0) * SHOOTER_TICKS_PER_REV;
                 shooter.setVelocity(-targetTicksPerSec);
@@ -439,7 +425,6 @@ public class Teleop2627V1 extends LinearOpMode {
                 shooter.setVelocity(0.0);
             }
 
-            // --- Transfer Controls (Gamepad 2) ---
             if (gamepad2.x) {
                 transfer.setPower(1.0);
             } else if (gamepad2.y) {
@@ -448,7 +433,6 @@ public class Teleop2627V1 extends LinearOpMode {
                 transfer.setPower(0.0);
             }
 
-            // --- Flower Servo Controls (Gamepad 2 D-pad) ---
             if (gamepad2.dpad_up) {
                 flowerPosition = FLOWER_MAX_POS;
             } else if (gamepad2.dpad_down) {
@@ -456,7 +440,6 @@ public class Teleop2627V1 extends LinearOpMode {
             }
             flower.setPosition(flowerPosition);
 
-            // --- Telemetry & RPM Readings ---
             double shooterRpm  = (shooter.getVelocity() / SHOOTER_TICKS_PER_REV) * 60.0;
             double intakeRpm   = (intake.getVelocity() / SHOOTER_TICKS_PER_REV) * 60.0;
             double transferRpm = (transfer.getVelocity() / SHOOTER_TICKS_PER_REV) * 60.0;
@@ -506,7 +489,7 @@ public class Teleop2627V1 extends LinearOpMode {
                     .build();
         } else {
             visionPortal = new VisionPortal.Builder()
-                    .setCamera(BuiltinCameraDirection.BACK)
+                    .setCamera(BuiltinCameraDirection.FRONT)
                     .addProcessor(aprilTag)
                     .build();
         }

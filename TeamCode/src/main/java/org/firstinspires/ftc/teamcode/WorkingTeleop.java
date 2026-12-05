@@ -1,21 +1,19 @@
 package org.firstinspires.ftc.teamcode;
 
-import androidx.core.text.BidiFormatter;
-
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
-
-
-
-import org.firstinspires.ftc.robotcore.external.hardware.camera.BuiltinCameraDirection;
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+//
+//import org.firstinspires.ftc.robotcore.external.hardware.camera.BuiltinCameraDirection;
 //import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
-import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.ExposureControl;
-import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.GainControl;
-import org.firstinspires.ftc.vision.VisionPortal;
+//import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.ExposureControl;
+//import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.GainControl;
+//import org.firstinspires.ftc.vision.VisionPortal;
 //import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 //import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 //import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
@@ -26,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 @TeleOp(name = "Working Teleop", group = "Teleop")
 public class WorkingTeleop extends LinearOpMode {
 
+    private static final boolean USE_WEBCAM = true;
     final double DESIRED_DISTANCE = 30.0;
 
     final double SPEED_GAIN  = 0.02;
@@ -36,8 +35,12 @@ public class WorkingTeleop extends LinearOpMode {
     final double MAX_AUTO_TURN   = 0.3;
     final double SHOOTER_TICKS_PER_REV = 28.0;
 
+    // Flower Servo Constants
+    static final double FLOWER_MAX_POS = 0.77;
+    static final double FLOWER_MIN_POS = 0.35;
+    double flowerPosition = FLOWER_MAX_POS;
 
-    private DcMotorEx lfDrive = null ;
+    private DcMotorEx lfDrive = null;
     private DcMotorEx rfDrive = null;
     private DcMotorEx lrDrive = null;
     private DcMotorEx rrDrive = null;
@@ -46,7 +49,8 @@ public class WorkingTeleop extends LinearOpMode {
     private DcMotorEx shooter = null;
     private DcMotorEx transfer = null;
 
-    //    private final boolean USE_WEBCAM = true;
+    private Servo flower = null;
+
     private final int DESIRED_TAG_ID = -1;
 
 //    private VisionPortal visionPortal;
@@ -65,16 +69,15 @@ public class WorkingTeleop extends LinearOpMode {
         double strafe = 0;
         double turn   = 0;
 
-//        initAprilTag();
-
         lfDrive = hardwareMap.get(DcMotorEx.class, "frontLeft");
         rfDrive = hardwareMap.get(DcMotorEx.class, "frontRight");
         lrDrive = hardwareMap.get(DcMotorEx.class, "backLeft");
         rrDrive = hardwareMap.get(DcMotorEx.class, "backRight");
 
-        intake  = hardwareMap.get(DcMotorEx.class, "intake");
-        shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+        intake   = hardwareMap.get(DcMotorEx.class, "intake");
+        shooter  = hardwareMap.get(DcMotorEx.class, "shooter");
         transfer = hardwareMap.get(DcMotorEx.class, "transfer");
+        flower   = hardwareMap.get(Servo.class, "flower");
 
         lfDrive.setDirection(DcMotorEx.Direction.REVERSE);
         lrDrive.setDirection(DcMotorEx.Direction.FORWARD);
@@ -88,14 +91,15 @@ public class WorkingTeleop extends LinearOpMode {
         shooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         shooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
-
-        telemetryInitStatus();
+//        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
+//        telemetryInitStatus();
+//        final boolean USE_WEBCAM = false;
 
         waitForStart();
 
-        while (opModeIsActive()) {
-            targetFound = false;
-
+//        while (opModeIsActive()) {
+//            targetFound = false;
+//
 //            List<AprilTagDetection> currentDetections = aprilTag.getDetections();
 //            for (AprilTagDetection detection : currentDetections) {
 //                if (detection instanceof AprilTagSingleDetection) {
@@ -119,21 +123,20 @@ public class WorkingTeleop extends LinearOpMode {
             double headingError = targetFound ? targetBearing : 0;
             double yawError     = targetFound ? targetYaw : 0;
 
-            if (targetFound) {
-                telemetry.addData("Status", "Tag Found: ID %d (%s)", targetID, targetName);
-                telemetry.addData("Range / Bearing", "%.1f in | %.0f deg", targetRange, targetBearing);
-            } else {
-                telemetry.addData("Status", "Searching for AprilTag...");
-            }
+//            if (targetFound) {
+//                telemetry.addData("Status", "Tag Found: ID %d (%s)", targetID, targetName);
+//                telemetry.addData("Range / Bearing", "%.1f in | %.0f deg", targetRange, targetBearing);
+//            } else {
+//                telemetry.addData("Status", "Searching for AprilTag...");
+//            }
 
-
+            // Drive Controls (Left Bumper toggles Auto-Align)
             if (gamepad1.left_bumper && targetFound) {
                 drive  = Range.clip(rangeError * SPEED_GAIN, -MAX_AUTO_SPEED, MAX_AUTO_SPEED);
                 turn   = Range.clip(headingError * TURN_GAIN, -MAX_AUTO_TURN, MAX_AUTO_TURN);
                 strafe = Range.clip(-yawError * STRAFE_GAIN, -MAX_AUTO_STRAFE, MAX_AUTO_STRAFE);
                 telemetry.addData("Drive Mode", "AUTO ALIGN ACTIVE");
-            }
-            else {
+            } else {
                 drive  = gamepad1.right_stick_y;
                 strafe = gamepad1.right_stick_x;
                 turn   = gamepad1.left_stick_x;
@@ -142,7 +145,7 @@ public class WorkingTeleop extends LinearOpMode {
 
             moveRobot(drive, strafe, turn);
 
-
+            // Intake Controls (Gamepad 2)
             if (gamepad2.b) {
                 intake.setPower(1.0);
             } else if (gamepad2.a) {
@@ -151,12 +154,14 @@ public class WorkingTeleop extends LinearOpMode {
                 intake.setPower(0.0);
             }
 
+            // Shooter Controls (Gamepad 2)
             if (gamepad2.right_bumper) {
-                shooter.setPower(-0.6);
+                shooter.setPower(0.7);
             } else {
                 shooter.setPower(0.0);
             }
 
+            // Transfer Controls (Gamepad 2)
             if (gamepad2.x) {
                 transfer.setPower(1.0);
             } else if (gamepad2.y) {
@@ -164,6 +169,16 @@ public class WorkingTeleop extends LinearOpMode {
             } else {
                 transfer.setPower(0.0);
             }
+
+            // Flower Servo Controls (Gamepad 2 Dpad)
+            if (gamepad2.dpad_up) {
+                flowerPosition = FLOWER_MAX_POS;
+            } else if (gamepad2.dpad_down) {
+                flowerPosition = FLOWER_MIN_POS;
+            }
+            flower.setPosition(flowerPosition);
+
+            // Telemetry
             double shooterTicksPerSec = shooter.getVelocity();
             double shooterRpm = (shooterTicksPerSec / SHOOTER_TICKS_PER_REV) * 60.0;
 
@@ -173,6 +188,7 @@ public class WorkingTeleop extends LinearOpMode {
             double transferTicksPerSec = transfer.getVelocity();
             double transferRpm = (transferTicksPerSec / SHOOTER_TICKS_PER_REV) * 60.0;
 
+            telemetry.addData("Flower Position", "%.2f", flowerPosition);
             telemetry.addData("Intake Power", intake.getPower());
             telemetry.addData("Intake RPM", intakeRpm);
             telemetry.addData("Shooter Power", shooter.getPower());
@@ -183,7 +199,6 @@ public class WorkingTeleop extends LinearOpMode {
 
             sleep(10);
         }
-    }
 
     public void moveRobot(double x, double y, double yaw) {
         double lfPower = x + y + yaw;
@@ -207,6 +222,8 @@ public class WorkingTeleop extends LinearOpMode {
         lrDrive.setPower(lrPower);
         rrDrive.setPower(rrPower);
     }
+}
+
 //    private void initAprilTag() {
 //        aprilTag = new AprilTagProcessor.Builder().build();
 //        aprilTag.setDecimation(2);
@@ -249,9 +266,9 @@ public class WorkingTeleop extends LinearOpMode {
 //        }
 //    }
 
-    private void telemetryInitStatus() {
-        telemetry.addData("Camera preview", "Check Driver Station stream");
-        telemetry.addData(">", "Press START to begin OpMode");
-        telemetry.update();
-    }
-}
+//    private void telemetryInitStatus() {
+//        telemetry.addData("Camera preview", "Check Driver Station stream");
+//        telemetry.addData(">", "Press START to begin OpMode");
+//        telemetry.update();
+//    }
+//}
